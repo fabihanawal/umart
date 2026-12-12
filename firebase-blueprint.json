@@ -1,0 +1,180 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "Authentic imported skincare, haircare, body care, cosmetics, or personal care product sold at U Mart.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "brand": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "category": {
+          "type": "string",
+          "enum": ["Skincare", "Haircare", "Body Care", "Cosmetics & Perfumes", "Oral & Personal Care"]
+        },
+        "origin": {
+          "type": "string",
+          "enum": ["Korea", "Thailand", "USA", "China", "India", "Japan/Imported", "Malaysia/Imported", "Imported"]
+        },
+        "price": { "type": "number" },
+        "discountPrice": { "type": "number" },
+        "stock": { "type": "integer" },
+        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "descriptionEn": { "type": "string", "minLength": 5, "maxLength": 2000 },
+        "descriptionBn": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "featured": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title", "brand", "category", "origin", "price", "discountPrice",
+        "stock", "imageUrl", "descriptionEn", "descriptionBn", "featured",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Full customer order containing delivery PII and payment details (admin readable only).",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 32 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 10, "maxLength": 20 },
+        "phoneHash": { "type": "string", "pattern": "^[a-f0-9]{64}$", "maxLength": 64 },
+        "deliveryZone": { "type": "string", "enum": ["Inside Rajshahi", "Outside Rajshahi"] },
+        "deliveryCharge": { "type": "number" },
+        "address": { "type": "string", "minLength": 5, "maxLength": 400 },
+        "paymentMethod": { "type": "string", "enum": ["Cash on Delivery", "bKash", "Nagad"] },
+        "trxId": { "type": "string", "maxLength": 64 },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["Pending", "Confirmed", "Processing", "Shipped", "Delivered", "Cancelled"] },
+        "stockDeducted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderId", "customerName", "phone", "phoneHash", "deliveryZone",
+        "deliveryCharge", "address", "paymentMethod", "trxId", "items",
+        "subtotal", "totalAmount", "status", "stockDeducted", "createdAt", "updatedAt"
+      ]
+    },
+    "OrderTracking": {
+      "title": "OrderTracking",
+      "description": "PII-free public order tracking document linked atomically with Order.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 32 },
+        "deliveryZone": { "type": "string", "enum": ["Inside Rajshahi", "Outside Rajshahi"] },
+        "paymentMethod": { "type": "string", "enum": ["Cash on Delivery", "bKash", "Nagad"] },
+        "itemCount": { "type": "integer" },
+        "itemsSummary": { "type": "string", "maxLength": 600 },
+        "totalAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["Pending", "Confirmed", "Processing", "Shipped", "Delivered", "Cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "deliveryZone", "paymentMethod", "itemCount", "itemsSummary", "totalAmount", "status", "createdAt", "updatedAt"]
+    },
+    "PhoneIndex": {
+      "title": "PhoneIndex",
+      "description": "Hashed phone-to-orderIds lookup index with zero raw PII.",
+      "type": "object",
+      "properties": {
+        "orderIds": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderIds", "updatedAt"]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Global storefront delivery charges, announcement banner, and social media URLs.",
+      "type": "object",
+      "properties": {
+        "insideRajshahiCharge": { "type": "number" },
+        "outsideRajshahiCharge": { "type": "number" },
+        "announcementText": { "type": "string", "maxLength": 200 },
+        "announcementActive": { "type": "boolean" },
+        "facebookUrl": { "type": "string", "maxLength": 300 },
+        "instagramUrl": { "type": "string", "maxLength": 300 },
+        "youtubeUrl": { "type": "string", "maxLength": 300 },
+        "tiktokUrl": { "type": "string", "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["insideRajshahiCharge", "outsideRajshahiCharge", "announcementText", "announcementActive", "updatedAt"]
+    },
+    "BlogPost": {
+      "title": "BlogPost",
+      "description": "Product usage guides, skincare routines, and ingredient articles published by U Mart admin.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "summary": { "type": "string", "minLength": 5, "maxLength": 400 },
+        "content": { "type": "string", "minLength": 10, "maxLength": 8000 },
+        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "summary", "content", "imageUrl", "published", "createdAt", "updatedAt"]
+    },
+    "HeroSlide": {
+      "title": "HeroSlide",
+      "description": "Interactive homepage slideshow banner managed from Admin Panel.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "subtitle": { "type": "string", "maxLength": 320 },
+        "badge": { "type": "string", "maxLength": 60 },
+        "ctaLabel": { "type": "string", "maxLength": 50 },
+        "ctaLink": { "type": "string", "maxLength": 200 },
+        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "sortOrder": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "subtitle", "badge", "ctaLabel", "ctaLink", "imageUrl", "sortOrder", "active", "createdAt", "updatedAt"]
+    },
+    "NewsItem": {
+      "title": "NewsItem",
+      "description": "Ticker news items about updated and upcoming products shown below the homepage slideshow.",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string", "minLength": 3, "maxLength": 240 },
+        "type": { "type": "string", "enum": ["updated", "upcoming"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["text", "type", "active", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Publicly readable product catalog; writes restricted to admin tayebkjl@gmail.com"
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders with PII; public create with atomic tracking doc, admin-only read/update/delete"
+    },
+    "/orderTracking/{orderId}": {
+      "schema": { "$ref": "#/entities/OrderTracking" },
+      "description": "PII-free order tracking records readable via exact orderId get"
+    },
+    "/phoneIndex/{phoneHash}": {
+      "schema": { "$ref": "#/entities/PhoneIndex" },
+      "description": "Hashed phone lookup mapping to orderIds without exposing PII"
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Storefront configuration readable by public, writable by admin"
+    },
+    "/cms/{docId}": {
+      "schema": { "$ref": "#/entities/BlogPost" },
+      "description": "Publicly readable CMS items (kind: blog | slide | news); writes restricted to admin tayebkjl@gmail.com"
+    }
+  }
+}

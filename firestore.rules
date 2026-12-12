@@ -1,0 +1,124 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return request.auth != null &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email == 'tayebkjl@gmail.com';
+    }
+
+    match /test/connection {
+      allow get: if true;
+    }
+
+    match /products/{productId} {
+      allow get: if productId.size() <= 128;
+      allow list: if true;
+      allow write: if isAdmin() && (
+        request.resource == null || (
+          productId.size() <= 128 &&
+          request.resource.data.keys().hasOnly(['title', 'brand', 'category', 'origin', 'price', 'discountPrice', 'stock', 'imageUrl', 'descriptionEn', 'descriptionBn', 'featured', 'createdAt', 'updatedAt']) &&
+          request.resource.data.title is string && request.resource.data.title.size() <= 140 &&
+          request.resource.data.brand is string && request.resource.data.brand.size() <= 80 &&
+          request.resource.data.price is number && request.resource.data.price > 0 &&
+          request.resource.data.discountPrice is number && request.resource.data.discountPrice >= 0 &&
+          request.resource.data.stock is int && request.resource.data.stock >= 0 &&
+          request.resource.data.imageUrl is string && request.resource.data.imageUrl.size() <= 1000 &&
+          request.resource.data.featured is bool &&
+          request.resource.data.updatedAt == request.time
+        )
+      );
+    }
+
+    match /orders/{orderId} {
+      allow read, delete: if isAdmin();
+      allow create: if isValidId(orderId) &&
+        request.resource.data.keys().hasOnly(['orderId', 'customerName', 'phone', 'phoneHash', 'deliveryZone', 'deliveryCharge', 'address', 'paymentMethod', 'trxId', 'items', 'subtotal', 'totalAmount', 'status', 'stockDeducted', 'createdAt', 'updatedAt']) &&
+        request.resource.data.orderId == orderId &&
+        request.resource.data.customerName is string && request.resource.data.customerName.size() <= 100 &&
+        request.resource.data.phone is string && request.resource.data.phone.size() <= 20 &&
+        request.resource.data.phoneHash is string && request.resource.data.phoneHash.size() == 64 &&
+        request.resource.data.deliveryZone in ['Inside Rajshahi', 'Outside Rajshahi'] &&
+        request.resource.data.address is string && request.resource.data.address.size() <= 400 &&
+        request.resource.data.paymentMethod in ['Cash on Delivery', 'bKash', 'Nagad'] &&
+        request.resource.data.items is list && request.resource.data.items.size() >= 1 && request.resource.data.items.size() <= 30 &&
+        request.resource.data.subtotal is number && request.resource.data.subtotal > 0 &&
+        request.resource.data.totalAmount is number && request.resource.data.totalAmount >= request.resource.data.subtotal &&
+        request.resource.data.status == 'Pending' &&
+        request.resource.data.stockDeducted == false &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/orderTracking/$(orderId));
+      allow update: if isAdmin() &&
+        request.resource.data.updatedAt == request.time &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'stockDeducted', 'updatedAt']);
+    }
+
+    match /orderTracking/{orderId} {
+      allow get: if orderId.size() <= 128;
+      allow list, delete: if isAdmin();
+      allow create: if isValidId(orderId) &&
+        request.resource.data.keys().hasOnly(['orderId', 'deliveryZone', 'paymentMethod', 'itemCount', 'itemsSummary', 'totalAmount', 'status', 'createdAt', 'updatedAt']) &&
+        request.resource.data.orderId == orderId &&
+        request.resource.data.status == 'Pending' &&
+        request.resource.data.itemsSummary is string && request.resource.data.itemsSummary.size() <= 600 &&
+        request.resource.data.totalAmount is number && request.resource.data.totalAmount > 0 &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/orders/$(orderId));
+      allow update: if isAdmin() &&
+        request.resource.data.updatedAt == request.time &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']);
+    }
+
+    match /phoneIndex/{phoneHash} {
+      allow get: if phoneHash.size() == 64;
+      allow list, delete: if isAdmin();
+      allow create: if phoneHash.matches('^[a-f0-9]{64}$') &&
+        request.resource.data.keys().hasOnly(['orderIds', 'updatedAt']) &&
+        request.resource.data.orderIds is list && request.resource.data.orderIds.size() == 1 &&
+        request.resource.data.updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/orders/$(request.resource.data.orderIds[0]));
+      allow update: if phoneHash.matches('^[a-f0-9]{64}$') &&
+        request.resource.data.keys().hasOnly(['orderIds', 'updatedAt']) &&
+        request.resource.data.orderIds is list && request.resource.data.orderIds.size() <= 25 &&
+        request.resource.data.updatedAt == request.time &&
+        (isAdmin() || (
+          request.resource.data.orderIds.hasAll(resource.data.orderIds) &&
+          request.resource.data.orderIds.size() == resource.data.orderIds.size() + 1 &&
+          existsAfter(/databases/$(database)/documents/orders/$(request.resource.data.orderIds[request.resource.data.orderIds.size() - 1]))
+        ));
+    }
+
+    match /settings/{settingId} {
+      allow get: if settingId.size() <= 128;
+      allow list: if false;
+      allow write: if isAdmin() && (
+        request.resource == null || (
+          request.resource.data.keys().hasOnly(['insideRajshahiCharge', 'outsideRajshahiCharge', 'announcementText', 'announcementActive', 'facebookUrl', 'instagramUrl', 'youtubeUrl', 'tiktokUrl', 'updatedAt']) &&
+          request.resource.data.updatedAt == request.time
+        )
+      );
+    }
+
+    match /cms/{docId} {
+      allow get: if docId.size() <= 128;
+      allow list: if true;
+      allow write: if isAdmin() && (
+        request.resource == null || (
+          docId.size() <= 128 &&
+          request.resource.data.kind in ['blog', 'slide', 'news'] &&
+          request.resource.data.updatedAt == request.time
+        )
+      );
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "U Mart — Authentic Imported Skincare & Personal Care",
+  "description": "Authentic Thailand, Korean, USA, China, and India Skincare, Haircare, Body Care & Cosmetics store in Rajshahi, Bangladesh.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
